@@ -1,0 +1,37 @@
+{
+  "name": "@local/ai-employee-council",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "AI Employee Council（AI 员工圆桌决策系统）：独立 AI 员工、真实多轮讨论、多方案独立投票与执行计划。",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "lib",
+    "rules",
+    "skills",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    }
+  }
+}

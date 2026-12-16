@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="AI Employee Council">
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="#12221f"/>
+  <circle cx="32" cy="28" r="15" fill="none" stroke="#5eead4" stroke-width="2.4"/>
+  <circle cx="32" cy="28" r="5" fill="#5eead4"/>
+  <circle cx="32" cy="10" r="4" fill="#fbbf24"/>
+  <circle cx="49" cy="19" r="4" fill="#fbbf24"/>
+  <circle cx="49" cy="38" r="4" fill="#fbbf24"/>
+  <circle cx="32" cy="47" r="4" fill="#fbbf24"/>
+  <circle cx="15" cy="38" r="4" fill="#fbbf24"/>
+  <circle cx="15" cy="19" r="4" fill="#fbbf24"/>
+  <path d="M32 32v13M32 36l12-4M32 36l-12-4" stroke="#5eead4" stroke-width="2.2" stroke-linecap="round"/>
+</svg>

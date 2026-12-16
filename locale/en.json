@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "AI Employee Council",
+    "description": "Build a team of independent AI employees. Each employee analyzes a customer request alone, debates other employees in real rounds, forms competing proposals, votes independently, and produces an execution plan for the boss to approve.",
+    "detail": "docs/DETAIL.md"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "AI Employee Council",
+    "description": "AI Employee Council（AI 员工圆桌决策系统）：组建长期存在的独立 AI 员工团队——每名员工先独立分析客户需求，再进行真实的多轮圆桌讨论、相互质疑与修正，形成多个候选方案，独立评分投票，并生成可追踪的执行计划交由老板审批。",
+    "detail": "docs/DETAIL.md"
+  }
+}

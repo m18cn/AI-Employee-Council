@@ -1,0 +1,54 @@
+@import "tailwindcss";
+@import "./styles/app.css";
+
+@theme {
+  --font-sans: "Inter Variable", "Inter", -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --color-canvas: #F8FAFC;
+  --color-surface: #FFFFFF;
+  --color-line: #E2E8F0;
+  --color-line-strong: #CBD5E1;
+
+  --color-ink: #0F172A;
+  --color-ink-muted: #475569;
+  --color-ink-subtle: #64748B;
+
+  --color-brand: #2563EB;
+  --color-brand-hover: #1D4ED8;
+  --color-brand-soft: #EFF6FF;
+
+  --color-analysis: #0284C7;
+  --color-analysis-soft: #F0F9FF;
+
+  --color-challenge: #E11D48;
+  --color-challenge-soft: #FFF1F2;
+
+  --color-revised: #D97706;
+  --color-revised-soft: #FFFBEB;
+
+  --color-approved: #059669;
+  --color-approved-soft: #ECFDF5;
+
+  --color-terminal: #0B1220;
+
+  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02);
+  --shadow-soft: 0 10px 30px rgba(15, 23, 42, 0.08);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}

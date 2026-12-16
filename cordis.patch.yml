@@ -1,0 +1,4 @@
+- insert:
+    - id: ai-employee-council
+      name: '@local/ai-employee-council'
+      config: {}
