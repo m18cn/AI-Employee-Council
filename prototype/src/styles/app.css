@@ -142,6 +142,12 @@
   top: 40px;
 }
 
+/* Keep Decision Map details below the host title bar so it never covers the window close control. */
+.aec-embed-root .aec-decision-drawer {
+  top: 40px;
+  bottom: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .aec-app *,
   .aec-app *::before,
