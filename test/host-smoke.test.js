@@ -100,6 +100,7 @@ test('Host 插件注册全部路由并响应员工/状态接口（临时数据�
       '/ai-employee-council/v1/employee',
       '/ai-employee-council/v1/employee/delete',
       '/ai-employee-council/v1/employee/experiences',
+      '/ai-employee-council/v1/employee/experiences/expire',
       '/ai-employee-council/v1/employee/experiences/review',
       '/ai-employee-council/v1/employee/experiences/update',
       '/ai-employee-council/v1/employee/versions',
@@ -207,6 +208,8 @@ test('Host 插件注册全部路由并响应员工/状态接口（临时数据�
     assert.equal(experienceList.json.experiences.length, 1)
     assert.equal(experienceList.json.experiences[0].actualResults, '付费测试通过')
     assert.equal(experienceList.json.counts.pending, 1)
+    assert.equal(experienceList.json.performance.total, 1)
+    assert.equal(experienceList.json.performance.taskCount, 1)
     const experienceUpdate = await callRoute(
       routes.get('/ai-employee-council/v1/employee/experiences/update'),
       'POST',
@@ -235,6 +238,15 @@ test('Host 插件注册全部路由并响应员工/状态接口（临时数据�
       '/ai-employee-council/v1/employee/experiences?id=emp-alex',
     )
     assert.equal(experienceList2.json.counts.confirmed, 1)
+    const experienceExpire = await callRoute(
+      routes.get('/ai-employee-council/v1/employee/experiences/expire'),
+      'POST',
+      '/ai-employee-council/v1/employee/experiences/expire',
+      { id: experienceWrite.json.experience.id, reviewer: '老板' },
+    )
+    assert.equal(experienceExpire.status, 200)
+    assert.ok(experienceExpire.json.experience.expiredAt)
+    assert.equal(experienceExpire.json.experience.confirmed, false)
 
     // 最终结果：受控写入后通过任务接口刷新可读
     const evaluatedAt = '2026-12-16T10:00:00.000Z'

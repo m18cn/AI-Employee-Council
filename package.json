@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "scripts": {
+    "check:live-plugin": "node prototype/scripts/check-live-plugin.mjs"
+  },
   "description": "AI Employee Council（AI 员工圆桌决策系统）：独立 AI 员工、真实多轮讨论、多方案独立投票与执行计划。",
   "exports": {
     ".": "./index.js",

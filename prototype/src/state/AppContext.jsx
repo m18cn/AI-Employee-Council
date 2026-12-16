@@ -663,6 +663,21 @@ export function AppProvider({ children, embedded = false }) {
     }
   }, [remote, showToast])
 
+  const expireEmployeeExperience = useCallback(async (experienceId) => {
+    if (!remote) {
+      showToast('仅真实任务数据支持过期操作', 'info')
+      return null
+    }
+    try {
+      const response = await apiPost('/employee/experiences/expire', { id: experienceId })
+      showToast('经验已标记为过期，不再注入后续任务提示', 'info')
+      return response.experience || null
+    } catch (error) {
+      showToast(`标记过期失败：${error.message}`, 'error')
+      return null
+    }
+  }, [remote, showToast])
+
   const reopenTask = useCallback(async (taskId, reason) => {
     const task = data.tasks.find((item) => item.id === taskId)
     if (!task) return false
@@ -889,6 +904,7 @@ export function AppProvider({ children, embedded = false }) {
     listEmployeeExperiences,
     reviewEmployeeExperience,
     updateEmployeeExperience,
+    expireEmployeeExperience,
     reopenTask,
     revealVoting,
     toggleEmployee,
@@ -906,6 +922,7 @@ export function AppProvider({ children, embedded = false }) {
     goToPage, openTask, switchTask, createTask, togglePause, addRequirement, approveProposal,
     saveFinalOutcome, listEmployeeExperiences, reviewEmployeeExperience,
     updateEmployeeExperience,
+    expireEmployeeExperience,
     reopenTask, revealVoting, toggleEmployee, saveEmployee, deleteEmployee, retryTask, cancelTask, showToast,
     archiveTask, unarchiveTask, getTaskDeleteCheck, deleteTask,
   ])

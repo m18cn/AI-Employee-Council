@@ -520,6 +520,7 @@ export default function ExecutionPage() {
                                   <span className="text-[11.5px] font-medium text-ink">{task.title}</span>
                                   <Pill tone={meta.tone} className="text-[10px]">{meta.label}</Pill>
                                 </div>
+                                {task.description ? <div className="mt-1 text-[10px] leading-4 text-ink-subtle">{task.description}</div> : null}
                                 <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-ink-subtle">
                                   <span>负责人：{task.owner || '待指定'}</span>
                                   <span>进度：{task.progress || 0}%</span>
@@ -715,6 +716,21 @@ export default function ExecutionPage() {
               <div>
                 <div className="text-xs font-semibold text-ink">{taskDraftItem.title}</div>
                 <div className="mt-1 text-[10.5px] text-ink-subtle">更新时间：{formatDateTime(taskDraftItem.updatedAt)}</div>
+                {taskDraftItem.moduleName || taskDraftItem.featureName ? (
+                  <div className="mt-1 text-[10.5px] text-ink-subtle">
+                    模块：{taskDraftItem.moduleName || '—'} · 功能：{taskDraftItem.featureName || '—'}
+                  </div>
+                ) : null}
+                {taskDraftItem.technicalDesign ? (
+                  <div className="mt-2 rounded-lg border border-line bg-slate-50/60 p-2.5 text-[10.5px] leading-4 text-ink-muted">
+                    <span className="font-medium text-ink-muted">技术设计：</span>{taskDraftItem.technicalDesign}
+                  </div>
+                ) : null}
+                {taskDraftItem.testTasks?.length ? (
+                  <div className="mt-2 text-[10.5px] leading-4 text-ink-subtle">
+                    测试任务：{taskDraftItem.testTasks.join('；')}
+                  </div>
+                ) : null}
               </div>
               <label className="block text-[10.5px] font-medium text-ink-muted">
                 任务状态

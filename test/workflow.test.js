@@ -196,7 +196,38 @@ function makeEnv(driverOptions = {}, workflowConfig = {}) {
         return JSON.stringify({
           goal: '六个月内验证轻量 AI 记账的付费闭环',
           approach: '先做 MVP 再逐步扩展',
-          phases: [{ name: '第一阶段', duration: '4 周', tasks: ['用户访谈', 'MVP 开发'], deliverables: ['可用的 MVP'] }],
+          modules: [{
+            name: '用户系统',
+            description: '注册、登录与身份认证',
+            features: [{
+              name: '登录',
+              description: '用户登录与身份认证',
+              subfeatures: ['短信登录', '密码登录'],
+              technicalDesign: '会话令牌 + 认证中间件',
+              developmentTasks: ['实现登录接口', '接入认证中间件'],
+              testTasks: ['登录成功用例', '登录失败用例'],
+              acceptanceCriteria: ['支持安全登录并返回可验证会话'],
+              deliverables: ['登录接口', '认证中间件'],
+            }],
+          }],
+          phases: [{
+            name: '第一阶段', duration: '4 周',
+            tasks: [
+              {
+                title: '用户访谈', module: '用户系统', feature: '登录',
+                description: '访谈目标用户并整理登录场景', subfeatures: ['短信登录'],
+                technicalDesign: '访谈脚本与样本设计', testTasks: ['访谈样本核验'],
+                acceptance: '完成访谈并产出记录', deliverables: ['访谈记录'],
+              },
+              {
+                title: 'MVP 开发', module: '用户系统', feature: '登录',
+                description: '实现登录与身份认证 MVP', subfeatures: ['密码登录'],
+                technicalDesign: '会话令牌 + 认证中间件', testTasks: ['登录接口自动化测试'],
+                acceptance: '登录链路通过测试', deliverables: ['可用的 MVP'],
+              },
+            ],
+            deliverables: ['可用的 MVP'],
+          }],
           team: [{ role: '产品经理', responsibility: '需求与验收' }, { role: '技术负责人', responsibility: '架构与交付' }],
           budget: '首期 10 万元',
           milestones: [{ name: 'M1', criteria: 'MVP 上线并获得 100 名内测用户' }],
@@ -705,6 +736,26 @@ test('员工经验：写入、按员工查询，只有复盘确认的经验进�
     assert.ok(promptAfter.includes('CONFIRMED-RESULT：付费转化达到预期'))
     assert.ok(!promptAfter.includes('UNCONFIRMED-ASSUMPTION'))
     assert.ok(!promptAfter.includes('UNCONFIRMED-RESULT'))
+
+    const edited = env.store.updateEmployeeExperience(confirmedSeed.id, {
+      scope: '会员订阅与付费验证类任务',
+      actualResults: 'CONFIRMED-RESULT-UPDATED：付费转化持续改善',
+    })
+    assert.equal(edited.version, 2)
+    assert.equal(edited.history.length, 1)
+    assert.equal(edited.scope, '会员订阅与付费验证类任务')
+    assert.equal(edited.reviewStatus, 'pending')
+    const reconfirmed = env.store.reviewEmployeeExperience(confirmedSeed.id, true, '老板')
+    assert.equal(reconfirmed.reviewStatus, 'confirmed')
+    assert.equal(reconfirmed.version, 2)
+    const expired = env.store.expireEmployeeExperience(confirmedSeed.id, '老板')
+    assert.ok(expired.expiredAt)
+    assert.equal(expired.confirmed, false)
+    assert.equal(env.store.listEmployeeExperiences('emp-alex', { confirmedOnly: true }).length, 0)
+    const expiredTask = env.workflow.createTask({
+      requirement: '过期经验不应注入任务', employeeIds: ['emp-alex', 'emp-emma'], autoStart: false, maxRounds: 1,
+    })
+    assert.equal(expiredTask.snapshot.experiences['emp-alex'].length, 0)
   } finally {
     await env.cleanup()
   }
@@ -740,6 +791,14 @@ test('最终结果：审批后受控写入 actualResults/lessons/bossEvaluation/
     assert.equal(reloaded.decisionRecord.finalOutcome.status, 'completed')
     assert.equal(reloaded.decisionRecord.finalOutcome.actualResults, '实际获得 120 名内测用户')
     assert.equal(reloaded.decisionRecord.finalOutcome.evaluatedAt, evaluatedAt)
+    const autoExperience = env.store.listEmployeeExperiences('emp-alex')
+      .find((item) => item.taskId === created.id)
+    assert.ok(autoExperience, '最终结果应自动生成待确认员工经验')
+    assert.equal(autoExperience.reviewStatus, 'pending')
+    assert.equal(autoExperience.confirmed, false)
+    assert.equal(autoExperience.actualResults, '实际获得 120 名内测用户')
+    assert.equal(autoExperience.scope, created.title)
+    assert.equal(autoExperience.version, 1)
 
     const draft = env.workflow.createTask({
       requirement: '尚未审批的任务', employeeIds: ['emp-alex', 'emp-emma'], autoStart: false, maxRounds: 1,
@@ -782,6 +841,12 @@ test('执行中心：批准后生成执行任务，可更新状态并查询计�
       assert.ok(field in firstTask, `执行任务缺少字段 ${field}`)
     }
     assert.equal(firstTask.title, '用户访谈')
+    assert.equal(firstTask.moduleName, '用户系统')
+    assert.equal(firstTask.featureName, '登录')
+    assert.equal(firstTask.technicalDesign, '访谈脚本与样本设计')
+    assert.deepEqual(firstTask.testTasks, ['访谈样本核验'])
+    assert.ok(task.execution.modules.length >= 1)
+    assert.equal(task.execution.modules[0].features[0].name, '登录')
 
     env.workflow.startExecution(created.id)
     task = env.workflow.getTask(created.id)
@@ -801,7 +866,7 @@ test('执行中心：批准后生成执行任务，可更新状态并查询计�
         plannedEnd,
         progress: 50,
         blockers: ['等待账单数据授权'],
-        acceptance: '完成访谈并产出记录',
+        acceptance: '完成访谈并通过验收',
         status: 'IN_PROGRESS',
       },
     })
@@ -812,7 +877,7 @@ test('执行中心：批准后生成执行任务，可更新状态并查询计�
     assert.equal(updatedTask.plannedEnd, plannedEnd)
     assert.equal(updatedTask.progress, 50)
     assert.deepEqual(updatedTask.blockers, ['等待账单数据授权'])
-    assert.equal(updatedTask.acceptance, '完成访谈并产出记录')
+    assert.equal(updatedTask.acceptance, '完成访谈并通过验收')
     assert.equal(updatedTask.status, 'IN_PROGRESS')
     assert.equal(task.execution.stages[0].progress, 25)
     assert.equal(task.execution.progress, 25)
@@ -892,9 +957,21 @@ test('Decision Map：候选方案关系图、五层结构、执行同步与历�
     assert.ok(map.graph.nodes.some((node) => node.type === 'risk'))
     assert.ok(map.graph.nodes.some((node) => node.type === 'constraint'))
     assert.ok(map.graph.nodes.some((node) => node.type === 'deliverable'))
+    assert.ok(map.graph.nodes.some((node) => node.layer === 'L2' && node.type === 'analysis'))
+    assert.ok(map.graph.nodes.some((node) => node.layer === 'L2' && node.type === 'assumption'))
+    assert.ok(map.graph.nodes.some((node) => node.layer === 'L2' && node.type === 'evidence'))
+    assert.ok(map.graph.nodes.some((node) => node.layer === 'L2' && node.type === 'objection'))
+    assert.ok(map.graph.nodes.some((node) => node.layer === 'L3' && node.type === 'proposal'))
+    assert.ok(map.graph.nodes.some((node) => node.layer === 'L3' && node.type === 'vote'))
+    assert.ok(map.graph.nodes.some((node) => node.layer === 'L4' && node.type === 'feature'))
+    assert.ok(map.graph.nodes.some((node) => node.layer === 'L4' && node.type === 'subfeature'))
     assert.ok(map.graph.edges.some((edge) => edge.type === 'risks'))
     assert.ok(map.graph.edges.some((edge) => edge.type === 'constrains'))
     assert.ok(map.graph.edges.some((edge) => edge.type === 'validates' && edge.from === 'result'))
+    assert.ok(map.graph.edges.some((edge) => edge.type === 'derivedFrom'))
+    assert.ok(map.graph.edges.some((edge) => edge.type === 'rebuts'))
+    assert.ok(map.graph.edges.some((edge) => edge.type === 'alternative'))
+    assert.ok(map.graph.edges.some((edge) => edge.type === 'delivers'))
 
     const p2 = env.workflow.getDecisionMap(created.id, { proposalId: 'p2' })
     assert.ok(p2.graph)
@@ -910,6 +987,7 @@ test('Decision Map：候选方案关系图、五层结构、执行同步与历�
     assert.equal(map.graph.proposalId, 'p1')
     assert.ok(map.versions.length >= 1)
     const initialVersionId = map.versions[0].id
+    assert.ok(map.graph.nodes.some((node) => node.layer === 'L3' && node.type === 'approval'))
     assert.ok(map.graph.nodes.some((node) => node.layer === 'L4' && node.type === 'stage'))
     assert.ok(map.graph.nodes.some((node) => node.layer === 'L4' && node.type === 'task'))
 
@@ -950,6 +1028,8 @@ test('Decision Map：候选方案关系图、五层结构、执行同步与历�
     const resultNode = map.graph.nodes.find((node) => node.type === 'result')
     assert.equal(resultNode.description, 'MAP-RESULT：付费验证通过')
     assert.equal(resultNode.details.bossEvaluation, 'MAP-EVALUATION')
+    assert.ok(map.graph.nodes.some((node) => node.layer === 'L5' && node.type === 'experience'))
+    assert.ok(map.graph.nodes.some((node) => node.layer === 'L5' && node.type === 'improvement'))
     assert.ok(map.versions.length >= 3)
     assert.ok(map.graph.edges.some((edge) => edge.type === 'validates' && edge.from === resultNode.id))
   } finally {

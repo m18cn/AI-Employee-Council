@@ -251,13 +251,30 @@ export function apply(ctx, rawConfig = {}) {
             return sendJson(res, 404, { ok: false, error: '员工不存在' })
           }
           const experiences = store.listEmployeeExperiences(id)
-          const counts = { total: experiences.length, pending: 0, confirmed: 0, unconfirmed: 0 }
+          const counts = { total: experiences.length, pending: 0, confirmed: 0, unconfirmed: 0, expired: 0 }
           for (const experience of experiences) {
-            if (experience.reviewStatus === 'confirmed') counts.confirmed += 1
+            if (experience.expiredAt) counts.expired += 1
+            else if (experience.reviewStatus === 'confirmed') counts.confirmed += 1
             else if (experience.reviewStatus === 'unconfirmed') counts.unconfirmed += 1
             else counts.pending += 1
           }
-          return sendJson(res, 200, { ok: true, employeeId: id, experiences, counts })
+          const lastUpdatedAt = experiences.reduce((latest, item) => {
+            const value = item.updatedAt || item.createdAt || ''
+            return value > latest ? value : latest
+          }, '') || null
+          return sendJson(res, 200, {
+            ok: true,
+            employeeId: id,
+            experiences,
+            counts,
+            performance: {
+              total: experiences.length,
+              confirmed: counts.confirmed,
+              expired: counts.expired,
+              taskCount: new Set(experiences.map((item) => item.taskId).filter(Boolean)).size,
+              lastUpdatedAt,
+            },
+          })
         }
         if (method === 'POST') {
           try {
@@ -300,7 +317,21 @@ export function apply(ctx, rawConfig = {}) {
             evidence: body.evidence,
             actualResults: body.actualResults,
             deviation: body.deviation,
+            scope: body.scope,
           })
+          if (!experience) return sendJson(res, 404, { ok: false, error: '经验记录不存在' })
+          sendJson(res, 200, { ok: true, experience })
+        } catch (error) {
+          sendJson(res, 400, { ok: false, error: messageOf(error) })
+        }
+      })
+
+      register('POST', '/employee/experiences/expire', async (req, res) => {
+        try {
+          const body = await readJsonBody(req)
+          const id = typeof body?.id === 'string' ? body.id : ''
+          if (!id) return sendJson(res, 400, { ok: false, error: '缺少经验 id' })
+          const experience = store.expireEmployeeExperience(id, body.reviewer)
           if (!experience) return sendJson(res, 404, { ok: false, error: '经验记录不存在' })
           sendJson(res, 200, { ok: true, experience })
         } catch (error) {

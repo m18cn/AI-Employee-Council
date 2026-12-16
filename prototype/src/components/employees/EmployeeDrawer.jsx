@@ -41,7 +41,8 @@ function defaultAgents(name) {
 export default function EmployeeDrawer({ employee, onClose, onSave }) {
   const isNew = !employee?.id
   const {
-    listEmployeeExperiences, reviewEmployeeExperience, updateEmployeeExperience, openTask, companyRules,
+    listEmployeeExperiences, reviewEmployeeExperience, updateEmployeeExperience, expireEmployeeExperience,
+    openTask, companyRules,
   } = useApp()
   const [roleTemplateText, setRoleTemplateText] = useState(
     () => employee?.roleTemplate || employee?.roleTemplateEffective || '',
@@ -71,7 +72,7 @@ export default function EmployeeDrawer({ employee, onClose, onSave }) {
   const [experienceFilter, setExperienceFilter] = useState('all')
   const [editingExperienceId, setEditingExperienceId] = useState('')
   const [experienceDraft, setExperienceDraft] = useState({
-    assumptions: '', evidence: '', actualResults: '', deviation: '',
+    assumptions: '', evidence: '', actualResults: '', deviation: '', scope: '',
   })
 
   useEffect(() => {
@@ -135,6 +136,7 @@ export default function EmployeeDrawer({ employee, onClose, onSave }) {
       evidence: item.evidence || '',
       actualResults: item.actualResults || '',
       deviation: item.deviation || '',
+      scope: item.scope || '',
     })
   }
 
@@ -155,6 +157,18 @@ export default function EmployeeDrawer({ employee, onClose, onSave }) {
     if (!taskId) return
     onClose()
     openTask(taskId, 'roundtable')
+  }
+
+  const expireExperience = async (experienceId) => {
+    setReviewingId(experienceId)
+    try {
+      const updated = await expireEmployeeExperience(experienceId)
+      if (updated) {
+        setExperiences((prev) => prev.map((item) => (item.id === experienceId ? updated : item)))
+      }
+    } finally {
+      setReviewingId('')
+    }
   }
 
   const submit = (event) => {
@@ -449,8 +463,9 @@ export default function EmployeeDrawer({ employee, onClose, onSave }) {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="text-xs font-semibold text-ink">员工经验</div>
                 <span className="font-mono text-[10px] text-ink-subtle">
-                  已确认 {experiences.filter((item) => item.reviewStatus === 'confirmed').length} ·
-                  待确认 {experiences.filter((item) => item.reviewStatus !== 'confirmed').length}
+                  已确认 {experiences.filter((item) => item.reviewStatus === 'confirmed' && !item.expiredAt).length} ·
+                  待确认 {experiences.filter((item) => item.reviewStatus !== 'confirmed' || item.expiredAt).length} ·
+                  已过期 {experiences.filter((item) => item.expiredAt).length}
                 </span>
               </div>
               <p className="mt-1 text-[10.5px] leading-4 text-ink-subtle">
@@ -461,7 +476,7 @@ export default function EmployeeDrawer({ employee, onClose, onSave }) {
                   最近更新：{experiences.reduce((latest, item) => {
                     const value = item.updatedAt || item.createdAt || ''
                     return value > latest ? value : latest
-                  }, '') || '—'}
+                  }, '') || '—'} · 覆盖任务 {new Set(experiences.map((item) => item.taskId).filter(Boolean)).size} 个
                 </div>
               ) : null}
               <div className="mt-2.5 flex flex-wrap items-center gap-1.5" role="tablist" aria-label="经验筛选">
@@ -507,13 +522,15 @@ export default function EmployeeDrawer({ employee, onClose, onSave }) {
                       experienceFilter === 'all'
                         ? true
                         : experienceFilter === 'confirmed'
-                          ? item.reviewStatus === 'confirmed'
-                          : item.reviewStatus !== 'confirmed'
+                          ? item.reviewStatus === 'confirmed' && !item.expiredAt
+                          : item.reviewStatus !== 'confirmed' || Boolean(item.expiredAt)
                     ))
                     .map((item) => {
-                    const status = item.reviewStatus || 'pending'
+                    const status = item.expiredAt ? 'expired' : (item.reviewStatus || 'pending')
                     const statusMeta = status === 'confirmed'
                       ? { label: '已确认', className: 'border-emerald-200 bg-approved-soft text-approved' }
+                      : status === 'expired'
+                        ? { label: '已过期', className: 'border-slate-200 bg-slate-100 text-slate-500' }
                       : status === 'unconfirmed'
                         ? { label: '未确认', className: 'border-slate-200 bg-slate-100 text-slate-600' }
                         : { label: '待复盘', className: 'border-amber-200 bg-amber-50 text-amber-700' }
@@ -523,7 +540,10 @@ export default function EmployeeDrawer({ employee, onClose, onSave }) {
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div className="min-w-0">
                             <div className="truncate text-[11.5px] font-medium text-ink">{item.taskTitle || item.taskId || '历史任务'}</div>
-                            <div className="mt-0.5 font-mono text-[9.5px] text-ink-subtle">{item.taskId}</div>
+                            <div className="mt-0.5 font-mono text-[9.5px] text-ink-subtle">
+                              {item.taskId} · v{item.version || 1}
+                              {item.scope ? ` · scope: ${item.scope}` : ''}
+                            </div>
                           </div>
                           <div className="flex shrink-0 items-center gap-1.5">
                             <span className={cn('inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[10px] font-medium', statusMeta.className)}>
@@ -547,6 +567,7 @@ export default function EmployeeDrawer({ employee, onClose, onSave }) {
                               ['evidence', '证据'],
                               ['actualResults', '实际结果'],
                               ['deviation', '偏差'],
+                              ['scope', '适用范围'],
                             ].map(([key, label]) => (
                               <label key={key} className="block text-[10px] font-medium text-ink-subtle">
                                 {label}
@@ -590,6 +611,7 @@ export default function EmployeeDrawer({ employee, onClose, onSave }) {
                         ) : (
                           <>
                             <dl className="mt-2 grid grid-cols-1 gap-2 text-[11px] leading-5 sm:grid-cols-2">
+                              <div><dt className="text-[10px] font-medium text-ink-subtle">适用范围</dt><dd className="text-ink-muted">{item.scope || '—'}</dd></div>
                               <div><dt className="text-[10px] font-medium text-ink-subtle">当时假设</dt><dd className="text-ink-muted">{item.assumptions || '—'}</dd></div>
                               <div><dt className="text-[10px] font-medium text-ink-subtle">证据</dt><dd className="text-ink-muted">{item.evidence || '—'}</dd></div>
                               <div><dt className="text-[10px] font-medium text-ink-subtle">实际结果</dt><dd className="text-ink-muted">{item.actualResults || '—'}</dd></div>
@@ -605,6 +627,15 @@ export default function EmployeeDrawer({ employee, onClose, onSave }) {
                                   onClick={() => reviewExperience(item.id, false)}
                                 >
                                   撤销确认
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  disabled={reviewingId === item.id}
+                                  onClick={() => expireExperience(item.id)}
+                                >
+                                  标记过期
                                 </Button>
                               </div>
                             ) : (

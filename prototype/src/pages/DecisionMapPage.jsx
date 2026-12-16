@@ -12,14 +12,20 @@ const VIEWS = [
   { id: 'roadmap', label: '执行路线图', icon: Route },
 ]
 
-const EDGE_ORDER = ['contains', 'supports', 'depends', 'constrains', 'risks', 'validates']
+const EDGE_ORDER = [
+  'contains', 'derivedFrom', 'supports', 'rebuts', 'alternative', 'depends', 'constrains', 'risks', 'validates', 'delivers',
+]
 const EDGE_LABELS = {
   contains: '包含',
+  derivedFrom: '来源于',
   depends: '依赖',
   supports: '支持',
+  rebuts: '反驳',
   constrains: '约束',
   risks: '风险',
   validates: '验证',
+  delivers: '交付',
+  alternative: '候选对比',
 }
 const STATUS_META = {
   NOT_STARTED: { label: '待开始', tone: 'neutral' },
@@ -504,6 +510,51 @@ export default function DecisionMapPage() {
             {graph.executionProgress != null ? <span className="font-mono text-[10px] text-ink-subtle">执行进度 {graph.executionProgress}%</span> : null}
             <span className="ml-auto text-[10px] text-ink-subtle">当前任务：{activeTask.title}</span>
           </div>
+
+          {candidates.length > 1 ? (
+            <section className="rounded-xl border border-line bg-white p-3" aria-label="候选方案对比">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs font-semibold text-ink">候选方案对比</div>
+                <span className="text-[10px] text-ink-subtle">点击卡片切换关系图，保留所有候选方案与决策依据</span>
+              </div>
+              <div className="mt-2.5 grid grid-cols-1 gap-2.5 md:grid-cols-3">
+                {candidates.map((candidate) => {
+                  const selected = candidate.key === activeCandidateKey
+                  return (
+                    <button
+                      key={candidate.key}
+                      type="button"
+                      onClick={() => {
+                        setSelectedCandidateKey(candidate.key)
+                        setSelectedVersionId('')
+                        setVersionGraph(null)
+                        setSelectedNodeId('')
+                      }}
+                      className={cn(
+                        'rounded-xl border p-3 text-left transition-colors',
+                        selected
+                          ? 'border-brand/40 bg-brand-soft/60'
+                          : 'border-line bg-slate-50/50 hover:border-line-strong',
+                      )}
+                    >
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Pill tone={candidate.approved ? 'approved' : 'neutral'} className="text-[10px]">
+                          {candidate.approved ? '已批准' : '候选方案'}
+                        </Pill>
+                        {candidate.rank ? <span className="font-mono text-[10px] text-ink-subtle">#{candidate.rank}</span> : null}
+                        {candidate.score != null ? <span className="font-mono text-[10px] text-ink-subtle">{candidate.score} 分</span> : null}
+                      </div>
+                      <div className="mt-1.5 text-[11.5px] font-semibold leading-5 text-ink">{candidate.title}</div>
+                      {candidate.summary ? <p className="mt-1 line-clamp-2 text-[10px] leading-4 text-ink-subtle">{candidate.summary}</p> : null}
+                      <div className="mt-1.5 text-[10px] text-ink-subtle">
+                        第 {candidate.cycle} 轮 · {candidate.hasPlan ? '执行计划已生成' : '执行计划待生成'}
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
+            </section>
+          ) : null}
 
           <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="决策关系图视图">
             {VIEWS.map((item) => {
