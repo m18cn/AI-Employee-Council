@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test": "node --test test/*.test.js",
+    "web:test": "node --test test/client-smoke.test.js test/remote-adapter.test.js test/route-contract.test.js test/multi-roundtable.test.js",
     "check:live-plugin": "node prototype/scripts/check-live-plugin.mjs"
   },
   "description": "AI Employee Council（AI 员工圆桌决策系统）：独立 AI 员工、真实多轮讨论、多方案独立投票与执行计划。",

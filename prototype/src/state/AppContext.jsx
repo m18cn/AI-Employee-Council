@@ -408,7 +408,7 @@ export function AppProvider({ children, embedded = false }) {
     setActiveTaskId(taskId)
     setSelectedProposalId(bestProposalId(task))
     setProposalTab('overview')
-    showToast(`已切换当前任务：${task.title}`, 'info')
+    showToast(`已切换当前圆桌：${task.title}`, 'info')
   }, [data.tasks, showToast])
 
   const patchRemoteTask = useCallback((hostTask) => {

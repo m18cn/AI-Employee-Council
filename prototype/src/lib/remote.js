@@ -462,6 +462,7 @@ export function adaptTask(hostTask) {
   return {
     id: task.id,
     title: task.title || '',
+    parentTaskId: task.parentTaskId || null,
     requirement: task.requirement || '',
     status: task.status || 'CREATED',
     stage: 0,

@@ -1,12 +1,12 @@
-import { useState } from 'react'
-import { Ban, Check, Lock, Pause, Play, Plus, RefreshCw, Send } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Ban, Check, ChevronDown, Lock, Menu, Pause, Play, Plus, RefreshCw, Send } from 'lucide-react'
 import { ACTIVE_STATUSES, FLOW_STEPS } from '../../data/constants.js'
 import { cn } from '../../lib/cn.js'
 import { useApp } from '../../state/AppContext.jsx'
 import Button from '../ui/Button.jsx'
 import Modal from '../ui/Modal.jsx'
 import PromptDirectionPicker from '../ui/PromptDirectionPicker.jsx'
-import StatusBadge from '../ui/StatusBadge.jsx'
+import StatusBadge, { STATUS_META } from '../ui/StatusBadge.jsx'
 
 export function stageStepIndex(task) {
   if (!task) return 0
@@ -73,16 +73,35 @@ function TaskStepper({ task }) {
   )
 }
 
-export default function TopBar() {
-  const { activeTask, togglePause, addRequirement, retryTask, cancelTask } = useApp()
+export default function TopBar({ onOpenRoundtableList }) {
+  const { activeTask, tasks, switchTask, togglePause, addRequirement, retryTask, cancelTask } = useApp()
   const [requirementOpen, setRequirementOpen] = useState(false)
   const [requirementText, setRequirementText] = useState('')
   const [requirementDirections, setRequirementDirections] = useState([])
   const [cancelOpen, setCancelOpen] = useState(false)
+  const [switcherOpen, setSwitcherOpen] = useState(false)
+  const switcherRef = useRef(null)
+
+  useEffect(() => {
+    if (!switcherOpen) return undefined
+    const onPointerDown = (event) => {
+      if (!switcherRef.current?.contains(event.target)) setSwitcherOpen(false)
+    }
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setSwitcherOpen(false)
+    }
+    document.addEventListener('mousedown', onPointerDown)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [switcherOpen])
 
   if (!activeTask) return null
 
   const paused = activeTask.status === 'PAUSED'
+  const pendingCount = tasks.filter((task) => !task.archived && task.status === 'PENDING_APPROVAL').length
   const canPause = ACTIVE_STATUSES.includes(activeTask.status) || paused
   const locked = ['APPROVED', 'IN_EXECUTION', 'COMPLETED', 'CANCELLED'].includes(activeTask.status)
   const canAdd = !locked
@@ -105,12 +124,76 @@ export default function TopBar() {
 
   return (
     <>
-      <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-white/95 px-5 py-2.5 backdrop-blur min-[1680px]:flex-nowrap">
+      <header className="relative z-30 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-white/95 px-5 py-2.5 backdrop-blur min-[1680px]:flex-nowrap">
         <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 min-[1680px]:max-w-[380px] min-[1680px]:flex-none">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.1em] text-ink-subtle">当前任务</span>
-            <span className="truncate text-[13px] font-semibold text-ink" title={activeTask.title}>{activeTask.title}</span>
+            <span className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.1em] text-ink-subtle">当前圆桌</span>
+            <div className="relative min-w-0" ref={switcherRef}>
+              <button
+                type="button"
+                onClick={() => setSwitcherOpen((open) => !open)}
+                aria-haspopup="listbox"
+                aria-expanded={switcherOpen}
+                aria-label={`切换当前圆桌，当前为 ${activeTask.title}`}
+                title={activeTask.title}
+                className="flex min-w-0 max-w-[260px] items-center gap-1 rounded-md px-1 py-0.5 text-[13px] font-semibold text-ink transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30"
+              >
+                <span className="truncate">{activeTask.title}</span>
+                <ChevronDown size={13} className="shrink-0 text-ink-subtle" />
+              </button>
+              {switcherOpen ? (
+                <div
+                  role="listbox"
+                  aria-label="圆桌列表"
+                  className="absolute left-0 top-full z-40 mt-1 w-[320px] max-w-[80vw] rounded-xl border border-line bg-white p-1 shadow-soft"
+                >
+                  <div className="max-h-80 overflow-y-auto">
+                    {tasks.map((task) => {
+                      const selected = task.id === activeTask.id
+                      const meta = STATUS_META[task.status]
+                      return (
+                        <button
+                          key={task.id}
+                          type="button"
+                          role="option"
+                          aria-selected={selected}
+                          onClick={() => {
+                            if (!selected) switchTask(task.id)
+                            setSwitcherOpen(false)
+                          }}
+                          className={cn(
+                            'flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30',
+                            selected ? 'bg-brand-soft' : 'hover:bg-slate-50',
+                          )}
+                        >
+                          <span className="min-w-0 flex-1">
+                            <span className={cn('block truncate text-[12px] font-medium', selected ? 'text-brand' : 'text-ink')}>
+                              {task.title || '未命名圆桌'}
+                            </span>
+                            <span className="mt-0.5 block text-[10.5px] text-ink-subtle">
+                              {meta?.label || task.status}
+                              {task.archived ? ' · 已归档' : ''}
+                              {task.parentTaskId ? ' · 派生' : ''}
+                            </span>
+                          </span>
+                          {selected ? <Check size={13} className="shrink-0 text-brand" /> : null}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              ) : null}
+            </div>
             <StatusBadge status={activeTask.status} />
+            <button
+              type="button"
+              onClick={() => onOpenRoundtableList?.()}
+              className="ml-auto rounded-md p-1 text-ink-subtle transition-colors hover:bg-slate-100 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 lg:hidden"
+              aria-label="打开圆桌列表"
+              title="打开圆桌列表"
+            >
+              <Menu size={16} />
+            </button>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             {failed ? (
@@ -162,12 +245,25 @@ export default function TopBar() {
           <TaskStepper task={activeTask} />
         </div>
 
-        <div
-          className="hidden shrink-0 items-center gap-1.5 rounded-full border border-amber-200 bg-revised-soft px-3 py-1.5 text-[11px] font-medium text-amber-800 lg:flex"
-          title="AI 团队只负责分析与规划；未经老板审批不会执行任何外部动作"
-        >
-          <Lock size={12} />
-          仅限分析与规划 · 未经老板审批禁止执行
+        <div className="flex shrink-0 items-center gap-2">
+          <span
+            className={cn(
+              'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] font-medium',
+              pendingCount
+                ? 'border-amber-200 bg-revised-soft text-amber-800'
+                : 'border-line bg-white text-ink-subtle',
+            )}
+            title={pendingCount ? `有 ${pendingCount} 个圆桌等待老板审批` : '当前没有等待审批的圆桌'}
+          >
+            待审批 {pendingCount} 桌
+          </span>
+          <div
+            className="hidden shrink-0 items-center gap-1.5 rounded-full border border-amber-200 bg-revised-soft px-3 py-1.5 text-[11px] font-medium text-amber-800 xl:flex"
+            title="AI 团队只负责分析与规划；未经老板审批不会执行任何外部动作"
+          >
+            <Lock size={12} />
+            仅限分析与规划 · 未经老板审批禁止执行
+          </div>
         </div>
       </header>
 
